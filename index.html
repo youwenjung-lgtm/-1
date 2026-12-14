@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CubeAlgs 119公式" />
+  <title>CubeAlgs｜3D 魔方全公式演示 PWA（CFOP 119 招 + LBL）</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --card-hover: #263449;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --radius: 14px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 12px 16px 24px;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #34d399);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-pill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .pwa-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .pwa-btn:hover {
+      background: var(--card-hover);
+      border-color: var(--accent);
+    }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.06fr) minmax(340px, 1fr);
+      gap: 16px;
+      flex: 1;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Left: 3D Player */
+    .stage-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .stage-panel {
+        position: static;
+      }
+    }
+
+    .alg-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .alg-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .alg-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 50% 40%, #1e293b 0%, #090e1a 100%);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    @media (max-width: 600px) {
+      .canvas-wrap {
+        height: 280px;
+      }
+    }
+
+    #cubeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+
+    .canvas-overlay-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .overlay-chip {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      color: #e2e8f0;
+      backdrop-filter: blur(4px);
+    }
+
+    .canvas-hint {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      font-size: 0.73rem;
+      color: rgba(248, 250, 252, 0.78);
+      background: rgba(15, 23, 42, 0.78);
+      padding: 4px 9px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    /* Sequence Strip */
+    .seq-box {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .seq-tokens {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tok-btn {
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86rem;
+      font-weight: 700;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      transition: all 0.14s ease;
+    }
+
+    .tok-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .tok-btn.done {
+      background: var(--emerald-soft);
+      border-color: rgba(52, 211, 153, 0.4);
+      color: var(--emerald);
+    }
+
+    .tok-btn.current {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #082f49;
+      transform: scale(1.06);
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);
+    }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.14s ease;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--card-hover);
+      border-color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #7dd3fc;
+      border-color: #7dd3fc;
+    }
+
+    .btn-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .btn-amber.holding {
+      background: var(--amber);
+      color: #451a03;
+      border-color: var(--amber);
+    }
+
+    .btn-emerald {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+
+    .speed-pills {
+      display: flex;
+      gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+    }
+
+    .speed-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .speed-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Tap-Along Keypad */
+    .keypad-box {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .keypad-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .keypad-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .key-btn {
+      min-width: 46px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+      transition: all 0.12s ease;
+    }
+
+    .key-btn:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+    }
+
+    .key-btn.target-hint {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35);
+    }
+
+    .key-btn.flash-ok {
+      background: var(--emerald);
+      color: #064e3b;
+      border-color: var(--emerald);
+    }
+
+    .key-btn.flash-err {
+      background: var(--rose-soft);
+      color: var(--rose);
+      border-color: var(--rose);
+    }
+
+    /* Right: Catalog */
+    .catalog-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cat-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cat-tab {
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .cat-tab.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-input, .group-select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 0.84rem;
+      outline: none;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .search-input:focus, .group-select:focus {
+      border-color: var(--accent);
+    }
+
+    .alg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 660px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .alg-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .alg-card:hover {
+      background: var(--card-hover);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .alg-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .alg-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .alg-card-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+
+    .badge-cat {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .alg-card-moves {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      word-break: break-word;
+    }
+
+    .master-btn {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.5);
+      color: var(--muted);
+    }
+
+    .master-btn.mastered {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.76);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 50;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop.open {
+      display: grid;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#082f49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">CubeAlgs 3D 魔方全公式演示庫</div>
+          <div class="brand-sub">完整收錄 CFOP 119 招（41 F2L・57 OLL・21 PLL）＋ 8 招入門 LBL</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="progress-pill" id="masterProgress">已熟練：0 / 127</span>
+        <button class="pwa-btn" id="openPwaModalBtn">GitHub 部署 &amp; 加到主畫面</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left: 3D Algorithm Player -->
+      <section class="stage-panel" aria-label="3D 公式演示播放器">
+        <div class="alg-header">
+          <div>
+            <h1 class="alg-title" id="activeAlgTitle">選擇右側任一公式開始演示</h1>
+            <div class="alg-meta" id="activeAlgMeta">CFOP 119 招 + LBL 8 招</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn" id="toggleMasterBtn">☆ 標記為已熟練</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="cubeCanvas"></canvas>
+          <div class="canvas-overlay-top">
+            <span class="overlay-chip" id="stepCounter">進度：0 / 0 步</span>
+            <div class="btn-group">
+              <button class="overlay-chip" id="resetViewBtn">重設視角</button>
+            </div>
+          </div>
+          <div class="canvas-hint">點一下魔方＝走下一步｜拖曳＝旋轉視角</div>
+        </div>
+
+        <div class="seq-box">
+          <div class="seq-tokens" id="seqTokens"></div>
+          <div class="player-controls">
+            <div class="btn-group">
+              <button class="btn" id="resetAlgBtn" title="回到待解狀態">⏮ 重置</button>
+              <button class="btn" id="prevStepBtn">◀ 上一步</button>
+              <button class="btn btn-primary" id="playPauseBtn">▶ 自動播放</button>
+              <button class="btn btn-amber" id="holdPlayBtn" title="按住不放連續演示，放開即停">👆 按住演示</button>
+              <button class="btn" id="nextStepBtn">下一步 ▶</button>
+            </div>
+            <div class="speed-pills" role="group" aria-label="播放速度">
+              <button class="speed-btn" data-ms="480">0.5x</button>
+              <button class="speed-btn active" data-ms="240">1x</button>
+              <button class="speed-btn" data-ms="110">2x</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tap-Along Keypad -->
+        <div class="keypad-box">
+          <div class="keypad-header">
+            <span id="keypadStatus"><strong>按鍵跟練模式：</strong>依亮黃框提示按鍵，自己按出這招！</span>
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="hintToggle" checked />
+              <span>提示下一步</span>
+            </label>
+          </div>
+          <div class="keypad-grid" id="keypadGrid"></div>
+        </div>
+      </section>
+
+      <!-- Right: Full Algorithm Catalog -->
+      <section class="catalog-panel" aria-label="魔方公式目錄">
+        <div class="cat-tabs" role="tablist">
+          <button class="cat-tab active" data-cat="ALL">全部 (127)</button>
+          <button class="cat-tab" data-cat="CFOP">CFOP 全套 (119)</button>
+          <button class="cat-tab" data-cat="F2L">F2L (41)</button>
+          <button class="cat-tab" data-cat="OLL">OLL (57)</button>
+          <button class="cat-tab" data-cat="PLL">PLL (21)</button>
+          <button class="cat-tab" data-cat="LBL">入門 LBL (8)</button>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" class="search-input" id="searchInput" placeholder="搜尋編號、名稱或手法（如 F2L 15、Sune、T Perm、R U R'）..." />
+          <select class="group-select" id="groupSelect" aria-label="依形狀或分類篩選">
+            <option value="ALL">所有子分類</option>
+          </select>
+        </div>
+
+        <div class="alg-list" id="algList"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- GitHub & PWA Install Modal -->
+  <div class="modal-backdrop" id="pwaModal" role="dialog" aria-modal="true" aria-labelledby="pwaModalTitle">
+    <div class="modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h2 style="margin:0;font-size:1.05rem;" id="pwaModalTitle">放到 GitHub Pages 並加到手機主畫面</h2>
+        <button class="btn" id="closePwaModalBtn" style="padding:5px 10px;">✕</button>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:0.84rem;line-height:1.65;color:#cbd5e1;">
+        <strong>步驟 1：上傳到 GitHub</strong><br />
+        將我附上的 <code>cubealgs-github-pwa.zip</code> 解壓縮，把裡面的 <code>index.html</code>、<code>manifest.json</code>、<code>sw.js</code>、<code>icon.svg</code> 上傳到你的 GitHub 倉庫（Repository）。<br /><br />
+        <strong>步驟 2：開啟 GitHub Pages</strong><br />
+        進到倉庫的 <strong>Settings → Pages</strong>，Source 選 <strong>Deploy from a branch</strong>，Branch 選 <code>main</code> / <code>/(root)</code> 後按下 Save。<br /><br />
+        <strong>步驟 3：加到手機主畫面（PWA 安裝）</strong><br />
+        用手機打開你的 GitHub Pages 網址：<br />
+        • <strong>iPhone / iPad (Safari)：</strong>點底部分享按鈕 →「加入主畫面」。<br />
+        • <strong>Android (Chrome)：</strong>點右上角選單 →「安裝應用程式」或「加到主畫面」。
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn btn-primary" id="confirmPwaModalBtn">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. COMPLETE VERIFIED ALGORITHM DATABASE (127 = 119 CFOP + 8 LBL)
+      // ==========================================
+      const ALGORITHMS = [
+        // --- LBL (8) ---
+        { id: 'LBL-1', cat: 'LBL', group: '基礎手法', name: '右手電梯 (Sexy Move)', alg: "R U R' U'", note: '最核心的四步迴圈，用於底層角塊歸位與頂層翻角。' },
+        { id: 'LBL-2', cat: 'LBL', group: '基礎手法', name: '左手電梯 (Left Sexy)', alg: "L' U' L U", note: '右手電梯的鏡像，處理左側角塊。' },
+        { id: 'LBL-3', cat: 'LBL', group: '中層邊塊', name: '中層邊塊右插', alg: "U R U' R' U' F' U F", note: '把頂層前邊塊送到右前中層位置。' },
+        { id: 'LBL-4', cat: 'LBL', group: '中層邊塊', name: '中層邊塊左插', alg: "U' L' U L U F U' F'", note: '把頂層前邊塊送到左前中層位置。' },
+        { id: 'LBL-5', cat: 'LBL', group: '頂層十字', name: '頂層一字轉十字', alg: "F R U R' U' F'", note: '借位 F 後做一次右手電梯再還原 F\'，即 OLL 45。' },
+        { id: 'LBL-6', cat: 'LBL', group: '頂層翻色', name: '小魚 1 (Sune)', alg: "R U R' U R U2 R'", note: '順時針翻轉三個角塊，即 OLL 27。' },
+        { id: 'LBL-7', cat: 'LBL', group: '頂層翻色', name: '逆小魚 2 (Anti-Sune)', alg: "R U2 R' U' R U' R'", note: '逆時針翻轉三個角塊，即 OLL 26。' },
+        { id: 'LBL-8', cat: 'LBL', group: '頂層換位', name: '三角換位 (Niklas)', alg: "U R U' L' U R' U' L", note: '純交換子結構，讓三個頂層角塊輪換位置。' },
+
+        // --- F2L (41) ---
+        { id: 'F2L 1', cat: 'F2L', group: '基本入槽 (4)', name: '基本右入', alg: "U R U' R'", note: '異色已配對組，直接從右側入槽。' },
+        { id: 'F2L 2', cat: 'F2L', group: '基本入槽 (4)', name: '基本前入', alg: "F R' F' R", note: '或 y\' U\' R\' U R，直接從前側入槽。' },
+        { id: 'F2L 3', cat: 'F2L', group: '基本入槽 (4)', name: '基本三步左入', alg: "F' U' F", note: '底色朝前、邊塊在左，三步直接入槽。' },
+        { id: 'F2L 4', cat: 'F2L', group: '基本入槽 (4)', name: '基本三步右入', alg: "R U R'", note: '底色朝右、邊塊在後，三步直接入槽。' },
+
+        { id: 'F2L 5', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '分離配對 5', alg: "U' R U R' U2 R U' R'", note: '先撥開邊塊再配對入槽。' },
+        { id: 'F2L 6', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '分離配對 6', alg: "U' r U' R' U R U r'", note: '使用寬轉 r 避免換手。' },
+        { id: 'F2L 7', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '分離配對 7', alg: "U' R U2 R' U' R U2 R'", note: '異色分離，轉 180 度後重組。' },
+        { id: 'F2L 8', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '分離配對 8', alg: "r' U2 R2 U R2 U r", note: '寬轉 r\' 順手解法。' },
+        { id: 'F2L 9', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '藏角配對 9', alg: "U' R U' R' U F' U' F", note: '先把角塊藏起來再接邊塊。' },
+        { id: 'F2L 10', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '藏角配對 10', alg: "U' R U R' U R U R'", note: '頂面同色藏角配對。' },
+        { id: 'F2L 11', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '藏角配對 11', alg: "U' R U2 R' U F' U' F", note: '轉 180 度後從前側入槽。' },
+        { id: 'F2L 12', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '藏角配對 12', alg: "R U' R' U R U' R' U2 R U' R'", note: '連貫 R U 節奏解法。' },
+        { id: 'F2L 13', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '藏角配對 13', alg: "y' U R' U R U' R' U' R", note: '轉體 y\' 後左手/右手順暢入槽。' },
+        { id: 'F2L 14', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '藏角配對 14', alg: "U' R U' R' U R U R'", note: '把角塊帶下來配對後直接 R U R\' 入槽。' },
+        { id: 'F2L 15', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '相連拆分 15', alg: "R U R' U2 R U' R' U R U' R'", note: '角邊相連但錯向，先拆開再入槽。' },
+        { id: 'F2L 16', cat: 'F2L', group: '頂層分離・白朝側 (12)', name: '相連拆分 16', alg: "R U' R' U2 F' U' F", note: '拆開後直接從前側入槽。' },
+
+        { id: 'F2L 17', cat: 'F2L', group: '頂層白朝上 (8)', name: '白朝上配對 17', alg: "R U2 R' U' R U R'", note: '利用 R U2 R\' 把白色翻到側面配對。' },
+        { id: 'F2L 18', cat: 'F2L', group: '頂層白朝上 (8)', name: '白朝上配對 18', alg: "y' R' U2 R U R' U' R", note: 'F2L 17 的對稱版本。' },
+        { id: 'F2L 19', cat: 'F2L', group: '頂層白朝上 (8)', name: '側邊配對 19', alg: "U R U2 R' U R U' R'", note: '在右側先配成一對再入槽。' },
+        { id: 'F2L 20', cat: 'F2L', group: '頂層白朝上 (8)', name: '側邊配對 20', alg: "y' U' R' U2 R U' R' U R", note: 'F2L 19 的對稱版本。' },
+        { id: 'F2L 21', cat: 'F2L', group: '頂層白朝上 (8)', name: '側邊配對 21', alg: "U2 R U R' U R U' R'", note: '先 U2 調整位置再配對入槽。' },
+        { id: 'F2L 22', cat: 'F2L', group: '頂層白朝上 (8)', name: '側邊配對 22', alg: "r U' r' U2 r U r'", note: '超快寬轉公式。' },
+        { id: 'F2L 23', cat: 'F2L', group: '頂層白朝上 (8)', name: '相連錯位 23', alg: "R U R' U2 R U R' U' R U R'", note: '角邊黏在一起但反了，拆開重組。' },
+        { id: 'F2L 24', cat: 'F2L', group: '頂層白朝上 (8)', name: '相連錯位 24', alg: "F U R U' R' F' R U' R'", note: '利用 F 層翻轉邊塊同時配對。' },
+
+        { id: 'F2L 25', cat: 'F2L', group: '角在槽內・邊在頂層 (6)', name: '角在槽內 25', alg: "U' R' F R F' R U R'", note: '角塊位置正確但邊在頂層，用 Sledgehammer 配對。' },
+        { id: 'F2L 26', cat: 'F2L', group: '角在槽內・邊在頂層 (6)', name: '角在槽內 26', alg: "U R U' R' F R' F' R", note: 'F2L 25 鏡像。' },
+        { id: 'F2L 27', cat: 'F2L', group: '角在槽內・邊在頂層 (6)', name: '角在槽內 27', alg: "R U' R' U R U' R'", note: '帶出角塊同時配對再入槽。' },
+        { id: 'F2L 28', cat: 'F2L', group: '角在槽內・邊在頂層 (6)', name: '角在槽內 28', alg: "R U R' U' F R' F' R", note: '先帶出再從前側入槽。' },
+        { id: 'F2L 29', cat: 'F2L', group: '角在槽內・邊在頂層 (6)', name: '角在槽內 29', alg: "R' F R F' U R U' R'", note: '用 Sledgehammer 帶出並轉向。' },
+        { id: 'F2L 30', cat: 'F2L', group: '角在槽內・邊在頂層 (6)', name: '角在槽內 30', alg: "R U R' U' R U R'", note: '最簡短的槽內翻角配對。' },
+
+        { id: 'F2L 31', cat: 'F2L', group: '邊在槽內・角在頂層 (6)', name: '邊在槽內 31', alg: "U' R' F R F' R U' R'", note: '邊塊在槽內翻轉，帶出重組。' },
+        { id: 'F2L 32', cat: 'F2L', group: '邊在槽內・角在頂層 (6)', name: '邊在槽內 32', alg: "U R U' R' U R U' R' U R U' R'", note: '連續三次電梯完成歸位。' },
+        { id: 'F2L 33', cat: 'F2L', group: '邊在槽內・角在頂層 (6)', name: '邊在槽內 33', alg: "U' R U' R' U2 R U' R'", note: '邊塊朝向正確，帶出角塊配對。' },
+        { id: 'F2L 34', cat: 'F2L', group: '邊在槽內・角在頂層 (6)', name: '邊在槽內 34', alg: "U R U R' U2 R U R'", note: 'F2L 33 鏡像。' },
+        { id: 'F2L 35', cat: 'F2L', group: '邊在槽內・角在頂層 (6)', name: '邊在槽內 35', alg: "U' R U R' U F' U' F", note: '邊塊翻反在槽內，先帶出再前入。' },
+        { id: 'F2L 36', cat: 'F2L', group: '邊在槽內・角在頂層 (6)', name: '邊在槽內 36', alg: "U F' U' F U' R U R'", note: 'F2L 35 對稱版。' },
+
+        { id: 'F2L 37', cat: 'F2L', group: '角邊皆在槽內 (5)', name: '雙雙在槽 37', alg: "R2 U2 F R2 F' U2 R' U R'", note: '角塊正、邊塊反（免換手標準公式）。' },
+        { id: 'F2L 38', cat: 'F2L', group: '角邊皆在槽內 (5)', name: '雙雙在槽 38', alg: "R U' R' U' R U R' U2 R U' R'", note: '先踢出角邊再重組入槽。' },
+        { id: 'F2L 39', cat: 'F2L', group: '角邊皆在槽內 (5)', name: '雙雙在槽 39', alg: "R U' R' U R U2 R' U R U' R'", note: 'F2L 38 鏡像朝向。' },
+        { id: 'F2L 40', cat: 'F2L', group: '角邊皆在槽內 (5)', name: '雙雙在槽 40', alg: "r U' r' U2 r U r' R U R'", note: '寬轉 r 搭配 R U R\' 快速解決。' },
+        { id: 'F2L 41', cat: 'F2L', group: '角邊皆在槽內 (5)', name: '雙雙在槽 41', alg: "R U' R' r U' r' U2 r U r'", note: 'F2L 40 鏡像。' },
+
+        // --- OLL (57) ---
+        { id: 'OLL 21', cat: 'OLL', group: '十字 (全邊朝上)', name: 'Double Sune (雙小魚)', alg: "R U R' U R U' R' U R U2 R'", note: '頂層十字，前後左右各兩側燈。' },
+        { id: 'OLL 22', cat: 'OLL', group: '十字 (全邊朝上)', name: 'Pi (π字型)', alg: "R U2 R2 U' R2 U' R2 U2 R", note: '頂層十字，左側兩頭燈，右側一前一後。' },
+        { id: 'OLL 23', cat: 'OLL', group: '十字 (全邊朝上)', name: 'Headlights (雙頭燈)', alg: "R2 D R' U2 R D' R' U2 R'", note: '頂層十字，兩角朝上且兩側同向。' },
+        { id: 'OLL 24', cat: 'OLL', group: '十字 (全邊朝上)', name: 'Chameleon (變色龍)', alg: "r U R' U' r' F R F'", note: '頂層十字，兩角朝上且側色一前一後。' },
+        { id: 'OLL 25', cat: 'OLL', group: '十字 (全邊朝上)', name: 'Bowtie (領結)', alg: "F' r U R' U' r' F R", note: '頂層十字，對角兩角朝上。' },
+        { id: 'OLL 26', cat: 'OLL', group: '十字 (全邊朝上)', name: 'Antisune (逆小魚)', alg: "R U2 R' U' R U' R'", note: '頂層十字，一角朝上（魚頭在右後）。' },
+        { id: 'OLL 27', cat: 'OLL', group: '十字 (全邊朝上)', name: 'Sune (小魚)', alg: "R U R' U R U2 R'", note: '頂層十字，一角朝上（魚頭在左前）。' },
+
+        { id: 'OLL 33', cat: 'OLL', group: 'T字型', name: 'Shoelaces (T字型1)', alg: "R U R' U' R' F R F'", note: '右手電梯接 Sledgehammer。' },
+        { id: 'OLL 45', cat: 'OLL', group: 'T字型', name: 'Suit Up (T字型2)', alg: "F R U R' U' F'", note: '經典頂層十字公式。' },
+
+        { id: 'OLL 5', cat: 'OLL', group: '田字型', name: 'Lefty Square (左田字)', alg: "r' U2 R U R' U r", note: '2×2 方塊在右後，使用 r\' 寬轉。' },
+        { id: 'OLL 6', cat: 'OLL', group: '田字型', name: 'Righty Square (右田字)', alg: "r U2 R' U' R U' r'", note: '2×2 方塊在右前，使用 r 寬轉。' },
+
+        { id: 'OLL 34', cat: 'OLL', group: 'C字型', name: 'City (C字型1)', alg: "R U R2 U' R' F R U R U' F'", note: 'C字朝左，兩側角塊向外。' },
+        { id: 'OLL 46', cat: 'OLL', group: 'C字型', name: "Seein' Headlights (C字型2)", alg: "R' U' R' F R F' U R", note: 'C字朝右，右側有頭燈。' },
+
+        { id: 'OLL 36', cat: 'OLL', group: 'W字型', name: 'Wario (W字型1)', alg: "L' U' L U' L' U L U L F' L' F", note: '階梯狀 W 型（左版）。' },
+        { id: 'OLL 38', cat: 'OLL', group: 'W字型', name: 'Mario (W字型2)', alg: "R U R' U R U' R' U' R' F R F'", note: '階梯狀 W 型（右版）。' },
+
+        { id: 'OLL 28', cat: 'OLL', group: '四角朝上', name: 'Stealth (四角朝上1)', alg: "r U R' U' M U R U' R'", note: '四角已朝上，鄰邊兩邊塊需翻轉。' },
+        { id: 'OLL 57', cat: 'OLL', group: '四角朝上', name: 'Mummy (四角朝上2)', alg: "R U R' U' M' U R U' r'", note: '四角已朝上，對邊兩邊塊需翻轉。' },
+
+        { id: 'OLL 31', cat: 'OLL', group: 'P字型', name: 'Couch (P字型1)', alg: "R' U' F U R U' R' F' R", note: 'P字型，側邊無條。' },
+        { id: 'OLL 32', cat: 'OLL', group: 'P字型', name: 'Anti-Couch (P字型2)', alg: "S R U R' U' R' F R f'", note: '鏡像 P 字型。' },
+        { id: 'OLL 43', cat: 'OLL', group: 'P字型', name: 'Anti-P (P字型3)', alg: "y R' U' F' U F R", note: '含兩格條狀的 P 字型（左版）。' },
+        { id: 'OLL 44', cat: 'OLL', group: 'P字型', name: 'P (P字型4)', alg: "f R U R' U' f'", note: '含兩格條狀的 P 字型（寬轉版）。' },
+
+        { id: 'OLL 51', cat: 'OLL', group: '一字型', name: 'Bottlecap (一字型1)', alg: "F U R U' R' U R U' R' F'", note: '一字線，兩側各有頭燈與單塊。' },
+        { id: 'OLL 52', cat: 'OLL', group: '一字型', name: 'Rice Cooker (一字型2)', alg: "y2 R' F' U' F U' R U R' U R", note: '一字線，一側有條。' },
+        { id: 'OLL 55', cat: 'OLL', group: '一字型', name: 'Highway (一字型3)', alg: "R' F R U R U' R2 F' R2 U' R' U R U R'", note: '一字線，前後各有對稱側條。' },
+        { id: 'OLL 56', cat: 'OLL', group: '一字型', name: 'Streetlights (一字型4)', alg: "r U r' U R U' R' U R U' R' r U' r'", note: '一字線，左右各有頭燈。' },
+
+        { id: 'OLL 9', cat: 'OLL', group: '魚型', name: 'Kite (風箏/魚1)', alg: "R U R' U' R' F R2 U R' U' F'", note: '魚型，兩邊未朝上。' },
+        { id: 'OLL 10', cat: 'OLL', group: '魚型', name: 'Anti-Kite (魚2)', alg: "R U R' U R' F R F' R U2 R'", note: '風箏鏡像版。' },
+        { id: 'OLL 35', cat: 'OLL', group: '魚型', name: 'Fish Salad (魚3)', alg: "R U2 R2 F R F' R U2 R'", note: '魚型，側邊有對稱燈。' },
+        { id: 'OLL 37', cat: 'OLL', group: '魚型', name: 'Mounted Fish (魚4)', alg: "F R' F' R U R U' R'", note: '超短 8 步魚型。' },
+
+        { id: 'OLL 13', cat: 'OLL', group: '騎士步', name: 'Gun (騎士步1)', alg: "F U R U' R2 F' R U R U' R'", note: '一字線加一個斜角塊。' },
+        { id: 'OLL 14', cat: 'OLL', group: '騎士步', name: 'Anti-Gun (騎士步2)', alg: "R' F R U R' F' R F U' F'", note: '騎士步鏡像。' },
+        { id: 'OLL 15', cat: 'OLL', group: '騎士步', name: 'Squeegee (騎士步3)', alg: "r' U' r R' U' R U r' U r", note: '騎士步右前版。' },
+        { id: 'OLL 16', cat: 'OLL', group: '騎士步', name: 'Anti-Squeegee (騎士步4)', alg: "r U r' R U R' U' r U' r'", note: '騎士步右後版。' },
+
+        { id: 'OLL 29', cat: 'OLL', group: '不規則型', name: 'Spotted Chameleon (不規則1)', alg: "R U R' U' R U' R' F' U' F R U R'", note: '無明顯對稱形狀（右版）。' },
+        { id: 'OLL 30', cat: 'OLL', group: '不規則型', name: 'Anti-Spotted Chameleon (不規則2)', alg: "F U R U2 R' U' R U2 R' U' F'", note: '無明顯對稱形狀（左版）。' },
+        { id: 'OLL 41', cat: 'OLL', group: '不規則型', name: 'Awkward Fish (不規則3)', alg: "R U R' U R U2 R' F R U R' U' F'", note: 'Sune 接 F R U R\' U\' F\'。' },
+        { id: 'OLL 42', cat: 'OLL', group: '不規則型', name: 'Lefty Awkward Fish (不規則4)', alg: "R' U' R U' R' U2 R F R U R' U' F'", note: '左手版不規則魚。' },
+
+        { id: 'OLL 47', cat: 'OLL', group: '小L型', name: 'Anti-Breakneck (小L型1)', alg: "F' L' U' L U L' U' L U F", note: '小L型，F\' 後做兩次左手電梯。' },
+        { id: 'OLL 48', cat: 'OLL', group: '小L型', name: 'Breakneck (小L型2)', alg: "F R U R' U' R U R' U' F'", note: '小L型，F 後做兩次右手電梯。' },
+        { id: 'OLL 49', cat: 'OLL', group: '小L型', name: 'Right Back Squeezy (小L型3)', alg: "r U' r2 U r2 U r2 U' r", note: '純 r 與 U 組合。' },
+        { id: 'OLL 50', cat: 'OLL', group: '小L型', name: 'Right Front Squeezy (小L型4)', alg: "r' U r2 U' r2 U' r2 U r'", note: 'OLL 49 鏡像。' },
+        { id: 'OLL 53', cat: 'OLL', group: '小L型', name: 'Frying Pan (小L型5)', alg: "r' U' R U' R' U R U' R' U2 r", note: '平底鍋形狀（左）。' },
+        { id: 'OLL 54', cat: 'OLL', group: '小L型', name: 'Anti-Frying Pan (小L型6)', alg: "r U R' U R U' R' U R U2 r'", note: '平底鍋形狀（右）。' },
+
+        { id: 'OLL 7', cat: 'OLL', group: '小閃電', name: 'Wide Sune (小閃電1)', alg: "r U R' U R U2 r'", note: '寬轉版小魚，7 步完成。' },
+        { id: 'OLL 8', cat: 'OLL', group: '小閃電', name: 'Reverse Lightning (小閃電2)', alg: "l' U' L U' L' U2 l", note: '左手寬轉版小魚。' },
+        { id: 'OLL 11', cat: 'OLL', group: '小閃電', name: 'Downstairs (小閃電3)', alg: "r' R2 U R' U R U2 R' U M'", note: '閃電朝下。' },
+        { id: 'OLL 12', cat: 'OLL', group: '小閃電', name: 'Upstairs (小閃電4)', alg: "M' R' U' R U' R' U2 R U' M", note: '閃電朝上。' },
+
+        { id: 'OLL 39', cat: 'OLL', group: '大閃電', name: 'Fung (大閃電1)', alg: "L F' L' U' L U F U' L'", note: '貫穿對角的大閃電（左）。' },
+        { id: 'OLL 40', cat: 'OLL', group: '大閃電', name: 'Anti-Fung (大閃電2)', alg: "R' F R U R' U' F' U R", note: '貫穿對角的大閃電（右）。' },
+
+        { id: 'OLL 1', cat: 'OLL', group: '無邊點型', name: 'Runway (點1)', alg: "R U2 R2 F R F' U2 R' F R F'", note: '無邊朝上，兩側對稱雙頭燈。' },
+        { id: 'OLL 2', cat: 'OLL', group: '無邊點型', name: 'Zamboni (點2)', alg: "y' R U' R2 D' r U r' D R2 U R'", note: '無邊朝上，一側頭燈一側分開。' },
+        { id: 'OLL 3', cat: 'OLL', group: '無邊點型', name: 'Anti-Mouse (點3)', alg: "y' f R U R' U' f' U' F R U R' U' F'", note: '無邊朝上，一角朝上（逆）。' },
+        { id: 'OLL 4', cat: 'OLL', group: '無邊點型', name: 'Mouse (點4)', alg: "y' f R U R' U' f' U F R U R' U' F'", note: '無邊朝上，一角朝上（順）。' },
+        { id: 'OLL 17', cat: 'OLL', group: '無邊點型', name: 'Slash (點5)', alg: "R U R' U R' F R F' U2 R' F R F'", note: '無邊朝上，對角兩角朝上。' },
+        { id: 'OLL 18', cat: 'OLL', group: '無邊點型', name: 'Crown (點6)', alg: "y R U2 R2 F R F' U2 M' U R U' r'", note: '無邊朝上，同側兩角朝上（皇冠）。' },
+        { id: 'OLL 19', cat: 'OLL', group: '無邊點型', name: 'Bunny (點7)', alg: "y S' R U R' S U' R' F R F'", note: '無邊朝上，兔耳朵型。' },
+        { id: 'OLL 20', cat: 'OLL', group: '無邊點型', name: 'Checkers (點8)', alg: "r U R' U' M2 U R U' R' U' M'", note: '四角已朝上，四邊全反（X型）。' },
+
+        // --- PLL (21) ---
+        { id: 'Ua Perm', cat: 'PLL', group: '純邊塊換位', name: '三邊順/逆循環 Ua', alg: "M2 U M U2 M' U M2", note: '三條邊塊輪換，前邊往右移。' },
+        { id: 'Ub Perm', cat: 'PLL', group: '純邊塊換位', name: '三邊循環 Ub', alg: "M2 U' M U2 M' U' M2", note: '三條邊塊輪換，前邊往左移。' },
+        { id: 'H Perm', cat: 'PLL', group: '純邊塊換位', name: '對邊互換 H', alg: "M2 U M2 U2 M2 U M2", note: '前後互換、左右互換。' },
+        { id: 'Z Perm', cat: 'PLL', group: '純邊塊換位', name: '鄰邊兩兩互換 Z', alg: "M' U M2 U M2 U M' U2 M2 U'", note: '兩組相鄰邊塊互換。' },
+
+        { id: 'Aa Perm', cat: 'PLL', group: '純角塊換位', name: '三角順時針 Aa', alg: "x R' U R' D2 R U' R' D2 R2 x'", note: '本質是交換子：三個角塊循環。' },
+        { id: 'Ab Perm', cat: 'PLL', group: '純角塊換位', name: '三角逆時針 Ab', alg: "x R2 D2 R U R' D2 R U' R x'", note: 'Aa 的逆向版本。' },
+        { id: 'E Perm', cat: 'PLL', group: '純角塊換位', name: '兩對角互換 E', alg: "x' R U' R' D R U R' D' R U R' D R U' R' D' x", note: '左右兩側角塊各自互換。' },
+
+        { id: 'T Perm', cat: 'PLL', group: '相鄰角塊互換', name: 'T 字換位', alg: "R U R' U' R' F R2 U' R' U' R U R' F'", note: '最受歡迎的 PLL，交換右兩角與左右兩邊。' },
+        { id: 'F Perm', cat: 'PLL', group: '相鄰角塊互換', name: 'F 字換位', alg: "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R", note: '左側一整條已好，交換右兩角與前後邊。' },
+        { id: 'Ja Perm', cat: 'PLL', group: '相鄰角塊互換', name: 'Ja 換位', alg: "x R2 F R F' R U2 r' U r U2 x'", note: '一側整條已好，前側左半有兩格同色條。' },
+        { id: 'Jb Perm', cat: 'PLL', group: '相鄰角塊互換', name: 'Jb 換位', alg: "R U R' F' R U R' U' R' F R2 U' R' U'", note: 'T Perm 的位移變體，極順手。' },
+        { id: 'Ra Perm', cat: 'PLL', group: '相鄰角塊互換', name: 'Ra 換位', alg: "R U' R' U' R U R D R' U' R D' R' U2 R' U'", note: '左頭燈、前側左半兩格條。' },
+        { id: 'Rb Perm', cat: 'PLL', group: '相鄰角塊互換', name: 'Rb 換位', alg: "R' U2 R U2 R' F R U R' U' R' F' R2 U'", note: '前頭燈、左側右半兩格條。' },
+
+        { id: 'V Perm', cat: 'PLL', group: '對角角塊互換', name: 'V 字對角換位', alg: "R' U R' U' y R' F' R2 U' R' U R' F R F", note: '兩對角互換，無頭燈。' },
+        { id: 'Y Perm', cat: 'PLL', group: '對角角塊互換', name: 'Y 字對角換位', alg: "F R U' R' U' R U R' F' R U R' U' R' F R F'", note: '盲解常用，由兩個 OLL 拼接而成。' },
+        { id: 'Na Perm', cat: 'PLL', group: '對角角塊互換', name: 'Na 對角換位', alg: "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'", note: '四面皆有右半兩格條。' },
+        { id: 'Nb Perm', cat: 'PLL', group: '對角角塊互換', name: 'Nb 對角換位', alg: "R' U R U' R' F' U' F R U R' F R' F' R U' R", note: '四面皆有左半兩格條。' },
+
+        { id: 'Ga Perm', cat: 'PLL', group: 'G-Perm 綜合', name: 'Ga 循環', alg: "R2 U R' U R' U' R U' R2 D U' R' U R D' U", note: '左頭燈，前側右半有條。' },
+        { id: 'Gb Perm', cat: 'PLL', group: 'G-Perm 綜合', name: 'Gb 循環', alg: "R' U' R U D' R2 U R' U R U' R U' R2 D U", note: '左頭燈，右側後半有條。' },
+        { id: 'Gc Perm', cat: 'PLL', group: 'G-Perm 綜合', name: 'Gc 循環', alg: "R2 U' R U' R U R' U R2 D' U R U' R' D U", note: '左頭燈，後側有條。' },
+        { id: 'Gd Perm', cat: 'PLL', group: 'G-Perm 綜合', name: 'Gd 循環', alg: "R U R' U' D R2 U' R U' R' U R' U R2 D' U", note: '左頭燈，右側前半有條。' }
+      ];
+
+      // ==========================================
+      // 2. WCA 3D CUBE ENGINE
+      // ==========================================
+      const COLORS = {
+        U: '#facc15',
+        D: '#f8fafc',
+        F: '#3b82f6',
+        B: '#22c55e',
+        R: '#ef4444',
+        L: '#f97316'
+      };
+
+      const MOVE_SPECS = {
+        'U': { axis: 'y', layers: [1], dir: -1 },
+        'D': { axis: 'y', layers: [-1], dir: 1 },
+        'R': { axis: 'x', layers: [1], dir: -1 },
+        'L': { axis: 'x', layers: [-1], dir: 1 },
+        'F': { axis: 'z', layers: [1], dir: -1 },
+        'B': { axis: 'z', layers: [-1], dir: 1 },
+        'u': { axis: 'y', layers: [0, 1], dir: -1 },
+        'd': { axis: 'y', layers: [-1, 0], dir: 1 },
+        'r': { axis: 'x', layers: [0, 1], dir: -1 },
+        'l': { axis: 'x', layers: [-1, 0], dir: 1 },
+        'f': { axis: 'z', layers: [0, 1], dir: -1 },
+        'b': { axis: 'z', layers: [-1, 0], dir: 1 },
+        'M': { axis: 'x', layers: [0], dir: 1 },
+        'E': { axis: 'y', layers: [0], dir: 1 },
+        'S': { axis: 'z', layers: [0], dir: -1 },
+        'x': { axis: 'x', layers: [-1, 0, 1], dir: -1 },
+        'y': { axis: 'y', layers: [-1, 0, 1], dir: -1 },
+        'z': { axis: 'z', layers: [-1, 0, 1], dir: -1 }
+      };
+
+      function parseMoveToken(tok) {
+        const base = tok[0];
+        const mod = tok.slice(1);
+        const spec = MOVE_SPECS[base];
+        if (!spec) return null;
+        const turns = mod === '2' ? 2 : (mod === "'" ? -1 : 1);
+        return {
+          token: tok,
+          axis: spec.axis,
+          layers: spec.layers,
+          angle: spec.dir * turns * (Math.PI / 2)
+        };
+      }
+
+      function invertTokens(tokens) {
+        return [...tokens].reverse().map(tok => {
+          const base = tok[0];
+          const mod = tok.slice(1);
+          if (mod === '2') return base + '2';
+          if (mod === "'") return base;
+          return base + "'";
+        });
+      }
+
+      function rotateVec(v, axis, angle) {
+        const c = Math.cos(angle);
+        const s = Math.sin(angle);
+        const { x, y, z } = v;
+        if (axis === 'x') return { x, y: y * c - z * s, z: y * s + z * c };
+        if (axis === 'y') return { x: x * c + z * s, y, z: -x * s + z * c };
+        return { x: x * c - y * s, y: x * s + y * c, z };
+      }
+
+      function roundVec(v) {
+        return { x: Math.round(v.x) || 0, y: Math.round(v.y) || 0, z: Math.round(v.z) || 0 };
+      }
+
+      function createSolvedCubies() {
+        const list = [];
+        for (let x = -1; x <= 1; x++) {
+          for (let y = -1; y <= 1; y++) {
+            for (let z = -1; z <= 1; z++) {
+              if (x === 0 && y === 0 && z === 0) continue;
+              const stickers = [];
+              if (y === 1)  stickers.push({ normal: { x: 0, y: 1, z: 0 }, color: COLORS.U });
+              if (y === -1) stickers.push({ normal: { x: 0, y: -1, z: 0 }, color: COLORS.D });
+              if (z === 1)  stickers.push({ normal: { x: 0, y: 0, z: 1 }, color: COLORS.F });
+              if (z === -1) stickers.push({ normal: { x: 0, y: 0, z: -1 }, color: COLORS.B });
+              if (x === 1)  stickers.push({ normal: { x: 1, y: 0, z: 0 }, color: COLORS.R });
+              if (x === -1) stickers.push({ normal: { x: -1, y: 0, z: 0 }, color: COLORS.L });
+              list.push({ pos: { x, y, z }, stickers });
+            }
+          }
+        }
+        return list;
+      }
+
+      function applyMoveInstant(cubies, parsed) {
+        for (const c of cubies) {
+          if (parsed.layers.includes(c.pos[parsed.axis])) {
+            c.pos = roundVec(rotateVec(c.pos, parsed.axis, parsed.angle));
+            for (const s of c.stickers) {
+              s.normal = roundVec(rotateVec(s.normal, parsed.axis, parsed.angle));
+            }
+          }
+        }
+      }
+
+      // ==========================================
+      // 3. APP STATE
+      // ==========================================
+      const state = {
+        cubies: createSolvedCubies(),
+        camera: { yaw: -0.62, pitch: 0.48 },
+        selectedCat: 'ALL',
+        selectedGroup: 'ALL',
+        searchQuery: '',
+        activeAlg: ALGORITHMS[0],
+        tokens: [],
+        stepIndex: 0,
+        isPlaying: false,
+        isHolding: false,
+        speedMs: 240,
+        activeAnim: null,
+        showHint: true,
+        masteredIds: new Set()
+      };
+
+      try {
+        const saved = localStorage.getItem('cubealgs_mastered_v2');
+        if (saved) {
+          JSON.parse(saved).forEach(id => state.masteredIds.add(id));
+        }
+      } catch (e) {}
+
+      function saveMastered() {
+        try {
+          localStorage.setItem('cubealgs_mastered_v2', JSON.stringify([...state.masteredIds]));
+        } catch (e) {}
+      }
+
+      function buildCubeAtStep(algObj, stepIdx) {
+        const cubies = createSolvedCubies();
+        const tokens = algObj.alg.split(/\s+/).filter(Boolean);
+        const inv = invertTokens(tokens);
+        for (const tok of inv) {
+          const p = parseMoveToken(tok);
+          if (p) applyMoveInstant(cubies, p);
+        }
+        for (let i = 0; i < stepIdx; i++) {
+          const p = parseMoveToken(tokens[i]);
+          if (p) applyMoveInstant(cubies, p);
+        }
+        return cubies;
+      }
+
+      function selectAlgorithm(algObj) {
+        state.isPlaying = false;
+        state.isHolding = false;
+        state.activeAnim = null;
+        state.activeAlg = algObj;
+        state.tokens = algObj.alg.split(/\s+/).filter(Boolean);
+        state.stepIndex = 0;
+        state.cubies = buildCubeAtStep(algObj, 0);
+        updatePlayerUI();
+        renderCatalogList();
+      }
+
+      function jumpToStep(stepIdx) {
+        state.isPlaying = false;
+        state.isHolding = false;
+        state.activeAnim = null;
+        state.stepIndex = Math.max(0, Math.min(state.tokens.length, stepIdx));
+        state.cubies = buildCubeAtStep(state.activeAlg, state.stepIndex);
+        updatePlayerUI();
+      }
+
+      function stepForward(autoContinue = false) {
+        if (state.activeAnim || state.stepIndex >= state.tokens.length) {
+          if (state.stepIndex >= state.tokens.length) {
+            state.isPlaying = false;
+            state.isHolding = false;
+            updatePlayerUI();
+          }
+          return;
+        }
+        const tok = state.tokens[state.stepIndex];
+        const parsed = parseMoveToken(tok);
+        if (!parsed) return;
+        state.activeAnim = {
+          parsed,
+          direction: 1,
+          progress: 0,
+          durationMs: state.speedMs,
+          lastTime: performance.now(),
+          autoContinue
+        };
+        updatePlayerUI();
+      }
+
+      function stepBackward() {
+        if (state.activeAnim || state.stepIndex <= 0) return;
+        state.isPlaying = false;
+        state.isHolding = false;
+        const tok = state.tokens[state.stepIndex - 1];
+        const invTok = invertTokens([tok])[0];
+        const parsed = parseMoveToken(invTok);
+        if (!parsed) return;
+        state.activeAnim = {
+          parsed,
+          direction: -1,
+          progress: 0,
+          durationMs: state.speedMs,
+          lastTime: performance.now(),
+          autoContinue: false
+        };
+        updatePlayerUI();
+      }
+
+      // ==========================================
+      // 4. 3D CANVAS RENDERER
+      // ==========================================
+      const canvas = document.getElementById('cubeCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(240, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function projectPoint(p, width, height) {
+        const cy = Math.cos(state.camera.yaw);
+        const sy = Math.sin(state.camera.yaw);
+        const cp = Math.cos(state.camera.pitch);
+        const sp = Math.sin(state.camera.pitch);
+
+        const x1 = p.x * cy + p.z * sy;
+        const z1 = -p.x * sy + p.z * cy;
+        const y1 = p.y;
+
+        const y2 = y1 * cp - z1 * sp;
+        const z2 = y1 * sp + z1 * cp;
+
+        const camDist = 7.4;
+        const scale = Math.min(width, height) * 0.94;
+        const factor = scale / Math.max(1.5, camDist - z2);
+        return {
+          x: width / 2 + x1 * factor,
+          y: height / 2 - y2 * factor,
+          z: z2
+        };
+      }
+
+      function getFaceCorners(normal, center, halfSize, offset) {
+        let u, v;
+        if (Math.abs(normal.y) > 0.9) {
+          u = { x: 1, y: 0, z: 0 };
+          v = { x: 0, y: 0, z: normal.y > 0 ? -1 : 1 };
+        } else if (Math.abs(normal.x) > 0.9) {
+          u = { x: 0, y: 0, z: normal.x > 0 ? -1 : 1 };
+          v = { x: 0, y: 1, z: 0 };
+        } else {
+          u = { x: normal.z > 0 ? 1 : -1, y: 0, z: 0 };
+          v = { x: 0, y: 1, z: 0 };
+        }
+        const cx = center.x + normal.x * offset;
+        const cy = center.y + normal.y * offset;
+        const cz = center.z + normal.z * offset;
+
+        return [
+          { x: cx - u.x * halfSize - v.x * halfSize, y: cy - u.y * halfSize - v.y * halfSize, z: cz - u.z * halfSize - v.z * halfSize },
+          { x: cx + u.x * halfSize - v.x * halfSize, y: cy + u.y * halfSize - v.y * halfSize, z: cz + u.z * halfSize - v.z * halfSize },
+          { x: cx + u.x * halfSize + v.x * halfSize, y: cy + u.y * halfSize + v.y * halfSize, z: cz + u.z * halfSize + v.z * halfSize },
+          { x: cx - u.x * halfSize + v.x * halfSize, y: cy - u.y * halfSize + v.y * halfSize, z: cz - u.z * halfSize + v.z * halfSize }
+        ];
+      }
+
+      const ALL_NORMALS = [
+        { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 },
+        { x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 },
+        { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: -1 }
+      ];
+
+      function renderScene(now) {
+        if (state.activeAnim) {
+          const anim = state.activeAnim;
+          const dt = now - anim.lastTime;
+          anim.lastTime = now;
+          anim.progress += dt / anim.durationMs;
+          if (anim.progress >= 1) {
+            applyMoveInstant(state.cubies, anim.parsed);
+            state.stepIndex += anim.direction;
+            const shouldContinue = (anim.autoContinue && (state.isPlaying || state.isHolding)) && state.stepIndex < state.tokens.length;
+            state.activeAnim = null;
+            updatePlayerUI();
+            if (shouldContinue) {
+              stepForward(true);
+            } else if (state.stepIndex >= state.tokens.length) {
+              state.isPlaying = false;
+              state.isHolding = false;
+              updatePlayerUI();
+            }
+          }
+        }
+
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const anim = state.activeAnim;
+        let animAngle = 0;
+        if (anim) {
+          const t = Math.min(1, anim.progress);
+          const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          animAngle = anim.parsed.angle * ease;
+        }
+
+        const faces = [];
+        for (const c of state.cubies) {
+          const inLayer = anim && anim.parsed.layers.includes(c.pos[anim.parsed.axis]);
+          const center = { x: c.pos.x * 1.02, y: c.pos.y * 1.02, z: c.pos.z * 1.02 };
+
+          for (const n of ALL_NORMALS) {
+            const pts3 = getFaceCorners(n, center, 0.48, 0.48)
+              .map(pt => inLayer ? rotateVec(pt, anim.parsed.axis, animAngle) : pt);
+            const proj = pts3.map(p => projectPoint(p, w, h));
+            const cross = (proj[1].x - proj[0].x) * (proj[2].y - proj[0].y) - (proj[1].y - proj[0].y) * (proj[2].x - proj[0].x);
+            if (cross > 0) continue;
+            faces.push({
+              proj,
+              avgZ: (proj[0].z + proj[1].z + proj[2].z + proj[3].z) / 4,
+              fill: '#18181b',
+              stroke: '#09090b',
+              lineWidth: 1
+            });
+          }
+
+          for (const s of c.stickers) {
+            const pts3 = getFaceCorners(s.normal, center, 0.40, 0.492)
+              .map(pt => inLayer ? rotateVec(pt, anim.parsed.axis, animAngle) : pt);
+            const proj = pts3.map(p => projectPoint(p, w, h));
+            const cross = (proj[1].x - proj[0].x) * (proj[2].y - proj[0].y) - (proj[1].y - proj[0].y) * (proj[2].x - proj[0].x);
+            if (cross > 0) continue;
+            faces.push({
+              proj,
+              avgZ: (proj[0].z + proj[1].z + proj[2].z + proj[3].z) / 4 + 0.01,
+              fill: s.color,
+              stroke: 'rgba(15,23,42,0.75)',
+              lineWidth: 1.2
+            });
+          }
+        }
+
+        faces.sort((a, b) => a.avgZ - b.avgZ);
+        for (const f of faces) {
+          ctx.beginPath();
+          ctx.moveTo(f.proj[0].x, f.proj[0].y);
+          ctx.lineTo(f.proj[1].x, f.proj[1].y);
+          ctx.lineTo(f.proj[2].x, f.proj[2].y);
+          ctx.lineTo(f.proj[3].x, f.proj[3].y);
+          ctx.closePath();
+          ctx.fillStyle = f.fill;
+          ctx.fill();
+          ctx.lineWidth = f.lineWidth;
+          ctx.strokeStyle = f.stroke;
+          ctx.stroke();
+        }
+
+        requestAnimationFrame(renderScene);
+      }
+
+      // Camera drag vs Tap-to-Step
+      let dragging = false;
+      let dragMoved = 0;
+      let lastPtr = { x: 0, y: 0 };
+      canvas.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        dragMoved = 0;
+        lastPtr = { x: e.clientX, y: e.clientY };
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastPtr.x;
+        const dy = e.clientY - lastPtr.y;
+        dragMoved += Math.abs(dx) + Math.abs(dy);
+        state.camera.yaw += dx * 0.0085;
+        state.camera.pitch = Math.max(-1.35, Math.min(1.35, state.camera.pitch + dy * 0.0085));
+        lastPtr = { x: e.clientX, y: e.clientY };
+      });
+      canvas.addEventListener('pointerup', () => {
+        dragging = false;
+        if (dragMoved < 6) {
+          state.isPlaying = false;
+          if (state.stepIndex >= state.tokens.length) {
+            jumpToStep(0);
+          } else {
+            stepForward(false);
+          }
+        }
+      });
+
+      // ==========================================
+      // 5. UI UPDATES & TAP-ALONG KEYPAD
+      // ==========================================
+      function renderKeypad() {
+        const grid = document.getElementById('keypadGrid');
+        const statusEl = document.getElementById('keypadStatus');
+        const uniqueMoves = [...new Set(state.tokens)];
+        const expectedMove = state.tokens[state.stepIndex] || null;
+
+        if (!expectedMove) {
+          statusEl.innerHTML = '<strong style="color:var(--emerald);">已完成全部步驟 ✓</strong> 點擊重置或任一按鍵再練一次';
+        } else {
+          statusEl.innerHTML = state.showHint
+            ? `<strong>按鍵跟練：</strong>請按 <code style="color:var(--amber);font-weight:700;">${expectedMove}</code> 推進下一步`
+            : `<strong>按鍵跟練：</strong>憑記憶按下正確的轉動鍵`;
+        }
+
+        grid.innerHTML = uniqueMoves.map(m => {
+          const isTarget = state.showHint && m === expectedMove;
+          return `<button class="key-btn ${isTarget ? 'target-hint' : ''}" data-key-move="${m}">${m}</button>`;
+        }).join('');
+
+        grid.querySelectorAll('.key-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.activeAnim) return;
+            const pressed = btn.dataset.keyMove;
+            const target = state.tokens[state.stepIndex];
+            if (!target) {
+              jumpToStep(0);
+              return;
+            }
+            if (pressed === target) {
+              btn.classList.add('flash-ok');
+              setTimeout(() => btn.classList.remove('flash-ok'), 260);
+              state.isPlaying = false;
+              stepForward(false);
+            } else {
+              btn.classList.add('flash-err');
+              setTimeout(() => btn.classList.remove('flash-err'), 300);
+              statusEl.innerHTML = `<strong style="color:var(--rose);">按錯囉！</strong> 這一步需要按 <code style="color:var(--amber);">${target}</code>`;
+            }
+          });
+        });
+      }
+
+      function updatePlayerUI() {
+        const alg = state.activeAlg;
+        document.getElementById('activeAlgTitle').textContent = `${alg.id} · ${alg.name}`;
+        document.getElementById('activeAlgMeta').textContent = `${alg.cat} / ${alg.group} ｜ ${alg.note}`;
+        document.getElementById('stepCounter').textContent = `進度：${state.stepIndex} / ${state.tokens.length} 步`;
+
+        const isMastered = state.masteredIds.has(alg.id);
+        const mBtn = document.getElementById('toggleMasterBtn');
+        mBtn.textContent = isMastered ? '✓ 已熟練' : '☆ 標記為已熟練';
+        mBtn.className = isMastered ? 'btn btn-emerald' : 'btn';
+
+        document.getElementById('masterProgress').textContent = `已熟練：${state.masteredIds.size} / ${ALGORITHMS.length}`;
+
+        const tokWrap = document.getElementById('seqTokens');
+        tokWrap.innerHTML = state.tokens.map((tok, i) => {
+          const cls = i < state.stepIndex ? 'done' : (i === state.stepIndex ? 'current' : '');
+          return `<button class="tok-btn ${cls}" data-step="${i + 1}" title="跳到第 ${i + 1} 步">${tok}</button>`;
+        }).join('');
+
+        tokWrap.querySelectorAll('.tok-btn').forEach(b => {
+          b.addEventListener('click', () => jumpToStep(Number(b.dataset.step)));
+        });
+
+        const playBtn = document.getElementById('playPauseBtn');
+        playBtn.textContent = state.isPlaying ? '⏸ 暫停' : (state.stepIndex >= state.tokens.length ? '↻ 重播' : '▶ 自動播放');
+        document.getElementById('prevStepBtn').disabled = state.stepIndex <= 0 || !!state.activeAnim;
+        document.getElementById('nextStepBtn').disabled = state.stepIndex >= state.tokens.length || !!state.activeAnim;
+
+        const holdBtn = document.getElementById('holdPlayBtn');
+        holdBtn.classList.toggle('holding', state.isHolding);
+
+        renderKeypad();
+      }
+
+      function populateGroupOptions() {
+        const select = document.getElementById('groupSelect');
+        const list = ALGORITHMS.filter(a => {
+          if (state.selectedCat === 'ALL') return true;
+          if (state.selectedCat === 'CFOP') return a.cat !== 'LBL';
+          return a.cat === state.selectedCat;
+        });
+        const groups = [...new Set(list.map(a => a.group))];
+        select.innerHTML = '<option value="ALL">所有子分類</option>' +
+          groups.map(g => `<option value="${g}">${g}</option>`).join('');
+        state.selectedGroup = 'ALL';
+      }
+
+      function renderCatalogList() {
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = ALGORITHMS.filter(a => {
+          if (state.selectedCat === 'CFOP') {
+            if (a.cat === 'LBL') return false;
+          } else if (state.selectedCat !== 'ALL' && a.cat !== state.selectedCat) {
+            return false;
+          }
+          if (state.selectedGroup !== 'ALL' && a.group !== state.selectedGroup) return false;
+          if (q) {
+            const hay = `${a.id} ${a.name} ${a.group} ${a.alg} ${a.note}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const listEl = document.getElementById('algList');
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:0.86rem;">找不到符合條件的公式</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(a => {
+          const isSel = state.activeAlg.id === a.id;
+          const isMas = state.masteredIds.has(a.id);
+          return `
+            <div class="alg-card ${isSel ? 'selected' : ''}" data-id="${a.id}" role="button" tabindex="0">
+              <div class="alg-card-top">
+                <div class="alg-card-name">
+                  <span class="badge badge-cat">${a.cat}</span>
+                  <span>${a.id} · ${a.name}</span>
+                </div>
+                <button class="master-btn ${isMas ? 'mastered' : ''}" data-master-id="${a.id}">
+                  ${isMas ? '✓ 已熟練' : '標記'}
+                </button>
+              </div>
+              <div class="alg-card-moves">${a.alg}</div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.alg-card').forEach(card => {
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('.master-btn')) return;
+            const found = ALGORITHMS.find(x => x.id === card.dataset.id);
+            if (found) selectAlgorithm(found);
+          });
+        });
+
+        listEl.querySelectorAll('.master-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.masterId;
+            if (state.masteredIds.has(id)) state.masteredIds.delete(id);
+            else state.masteredIds.add(id);
+            saveMastered();
+            updatePlayerUI();
+            renderCatalogList();
+          });
+        });
+      }
+
+      // ==========================================
+      // 6. EVENT BINDINGS
+      // ==========================================
+      document.querySelectorAll('.cat-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          state.selectedCat = tab.dataset.cat;
+          populateGroupOptions();
+          renderCatalogList();
+        });
+      });
+
+      document.getElementById('groupSelect').addEventListener('change', (e) => {
+        state.selectedGroup = e.target.value;
+        renderCatalogList();
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderCatalogList();
+      });
+
+      document.getElementById('hintToggle').addEventListener('change', (e) => {
+        state.showHint = e.target.checked;
+        renderKeypad();
+      });
+
+      document.getElementById('resetAlgBtn').addEventListener('click', () => jumpToStep(0));
+      document.getElementById('prevStepBtn').addEventListener('click', stepBackward);
+      document.getElementById('nextStepBtn').addEventListener('click', () => {
+        state.isPlaying = false;
+        stepForward(false);
+      });
+
+      document.getElementById('playPauseBtn').addEventListener('click', () => {
+        if (state.isPlaying) {
+          state.isPlaying = false;
+          updatePlayerUI();
+        } else {
+          if (state.stepIndex >= state.tokens.length) {
+            jumpToStep(0);
+          }
+          state.isPlaying = true;
+          stepForward(true);
+        }
+      });
+
+      // Hold-to-Play button
+      const holdBtn = document.getElementById('holdPlayBtn');
+      function startHold(e) {
+        e.preventDefault();
+        if (state.stepIndex >= state.tokens.length) {
+          jumpToStep(0);
+        }
+        state.isPlaying = false;
+        state.isHolding = true;
+        holdBtn.classList.add('holding');
+        if (!state.activeAnim) stepForward(true);
+      }
+      function stopHold() {
+        if (!state.isHolding) return;
+        state.isHolding = false;
+        holdBtn.classList.remove('holding');
+      }
+      holdBtn.addEventListener('pointerdown', startHold);
+      holdBtn.addEventListener('pointerup', stopHold);
+      holdBtn.addEventListener('pointerleave', stopHold);
+      holdBtn.addEventListener('pointercancel', stopHold);
+
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.speedMs = Number(btn.dataset.ms);
+        });
+      });
+
+      document.getElementById('resetViewBtn').addEventListener('click', () => {
+        state.camera = { yaw: -0.62, pitch: 0.48 };
+      });
+
+      document.getElementById('toggleMasterBtn').addEventListener('click', () => {
+        const id = state.activeAlg.id;
+        if (state.masteredIds.has(id)) state.masteredIds.delete(id);
+        else state.masteredIds.add(id);
+        saveMastered();
+        updatePlayerUI();
+        renderCatalogList();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          document.getElementById('playPauseBtn').click();
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          document.getElementById('nextStepBtn').click();
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          document.getElementById('prevStepBtn').click();
+        }
+      });
+
+      const pwaModal = document.getElementById('pwaModal');
+      document.getElementById('openPwaModalBtn').addEventListener('click', () => pwaModal.classList.add('open'));
+      document.getElementById('closePwaModalBtn').addEventListener('click', () => pwaModal.classList.remove('open'));
+      document.getElementById('confirmPwaModalBtn').addEventListener('click', () => pwaModal.classList.remove('open'));
+      pwaModal.addEventListener('click', (e) => {
+        if (e.target === pwaModal) pwaModal.classList.remove('open');
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        populateGroupOptions();
+        selectAlgorithm(ALGORITHMS[0]);
+        requestAnimationFrame(renderScene);
+      });
+    })();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

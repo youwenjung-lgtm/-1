@@ -1,0 +1,18 @@
+{
+  "name": "CubeAlgs 3D 魔方全公式演示庫",
+  "short_name": "CubeAlgs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "description": "離線 3D 魔方全公式演示 PWA，完整收錄 CFOP 119 招 (41 F2L、57 OLL、21 PLL) 與入門 LBL。",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
